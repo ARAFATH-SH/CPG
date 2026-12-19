@@ -1,28 +1,40 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @theme {
-  --color-bg: #ffffff;
-  --color-ink: #16181d;
-  --color-muted: #5b6270;
-  --color-line: #d6d9de;
-  --color-surface: #ffffff;
-  --color-accent: #0f766e;
-  --color-accent-ink: #ffffff;
-  --color-accent-soft: #e6f4f2;
-  --color-danger: #b42318;
-}
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #111317;
-    --color-ink: #eceef1;
-    --color-muted: #a3aab6;
-    --color-line: #363b44;
-    --color-surface: #181b20;
-    --color-accent: #2dd4bf;
-    --color-accent-ink: #062925;
-    --color-accent-soft: #11302c;
-    --color-danger: #ff8a80;
+  --color-bg: #ffffff;
+  --color-ink: #142b4a;
+  --color-body: #42526a;
+  --color-muted: #5f6c80;
+  --color-line: #dde4eb;
+  --color-field: #7f8c9d;
+  --color-surface: #ffffff;
+  /* From public/logo-kit/brand-guidelines.txt: navy for actions and selection, emerald for anything finished. */
+  --color-accent: #142b4a;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e9eef3;
+  --color-done: #16a36a;
+  --color-danger: #b42318;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-rise: rise 0.7s var(--ease-out-soft) both;
+  --animate-pop: pop 0.35s var(--ease-out-soft) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
   }
 }
 
@@ -30,58 +42,141 @@
   html {
     background: var(--color-bg);
     color: var(--color-ink);
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      'Helvetica Neue',
-      Arial,
-      sans-serif;
     -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    /* Keeps anchors and focused fields clear of the sticky header. */
+    scroll-padding-top: 6rem;
+  }
+  fieldset {
+    min-width: 0;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline-offset: 3px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
+    opacity: 0.55;
   }
 }
 
 @layer components {
-  .step-title {
-    @apply mb-4 flex items-center gap-2 text-lg font-semibold;
+  .wrap {
+    @apply mx-auto w-full max-w-[1092px] px-4 sm:px-6;
   }
-  .step-num {
-    @apply grid size-7 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink;
+  .eyebrow {
+    @apply font-mono text-xs font-medium tracking-[0.12em] text-muted uppercase;
+  }
+  .step-title {
+    @apply mb-6 block text-2xl font-bold tracking-[-0.03em] sm:text-3xl;
   }
   .field-label {
-    @apply mb-1 block text-sm font-medium;
+    @apply mb-1.5 block text-sm font-medium;
   }
   .field {
-    @apply block min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus-visible:border-accent aria-invalid:border-danger;
+    @apply block min-h-12 w-full rounded-xl border border-field/60 bg-surface px-3.5 py-2 text-base text-ink transition-[border-color,box-shadow] duration-200 placeholder:text-muted hover:border-accent focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none aria-invalid:border-danger;
   }
   .field-error {
-    @apply mt-1 text-sm text-danger;
+    @apply mt-1.5 animate-rise text-sm text-danger [animation-duration:0.25s];
+  }
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-accent px-5.5 py-2.5 font-semibold transition duration-200 active:not-disabled:scale-[0.98];
   }
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-lg font-semibold text-accent-ink transition-opacity hover:opacity-90;
+    @apply bg-accent text-accent-ink hover:not-disabled:opacity-85;
   }
   .btn-secondary {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 py-2 font-medium hover:border-accent;
+    @apply bg-surface text-accent hover:not-disabled:bg-accent hover:not-disabled:text-accent-ink;
   }
   .btn-quiet {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-muted hover:text-ink;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink;
+  }
+  .arrow {
+    @apply inline-block transition-transform duration-200;
+  }
+  :is(a, button):hover > .arrow {
+    transform: translateX(4px);
+  }
+  :is(a, button):hover > .arrow-down {
+    transform: translateY(3px);
   }
   .link {
-    @apply inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2 hover:no-underline;
+    @apply inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-4 hover:no-underline;
   }
   .chip {
-    @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line px-4 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent;
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-field/60 px-5 text-sm font-medium transition-colors duration-200 hover:border-accent has-checked:border-accent has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent;
   }
   .spinner {
     @apply inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+
+  /* Hero illustration: a cover sheet lands on top of the report. */
+  .sheet {
+    @apply absolute inset-0 rounded-lg border border-line bg-white transition-transform duration-500 ease-out-soft;
+  }
+  .sheet-back {
+    @apply border-done bg-done;
+    transform: rotate(7deg) translate(22px, 10px);
+  }
+  .sheet-mid {
+    @apply border-accent bg-accent;
+    transform: rotate(3deg) translate(10px, 4px);
+  }
+  .sheet-cover {
+    @apply border-neutral-300 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.35)];
+    transform: rotate(-2deg);
+    animation: land 0.9s 0.45s var(--ease-out-soft) backwards;
+  }
+  .stack:hover .sheet-back {
+    transform: rotate(13deg) translate(48px, 16px);
+  }
+  .stack:hover .sheet-mid {
+    transform: rotate(6deg) translate(24px, 8px);
+  }
+  .stack:hover .sheet-cover {
+    transform: rotate(-4deg) translate(-10px, -8px);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate(-50px, -90px) rotate(-14deg);
+  }
+}
+
+/* Steps ease in while scrolling, only where the browser can do it without JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 160px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Still show that work is in progress, just slowly. */
+  .spinner {
+    animation-duration: 3s !important;
   }
 }

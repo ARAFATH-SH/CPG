@@ -4,7 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CoverTypePicker } from './components/CoverTypePicker';
 import { DetailsForm } from './components/DetailsForm';
 import { FileDrop } from './components/FileDrop';
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
 import { Preview } from './components/Preview';
+import { Logo } from './components/Logo';
+import { StepTitle } from './components/StepTitle';
 import { DownloadPanel } from './components/DownloadPanel';
 import {
   coverDataSchema,
@@ -114,6 +118,8 @@ export default function App() {
 
   const preview = useMemo(() => previewData(values), [valuesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const detailsDone = useMemo(() => coverDataSchema.safeParse(values).success, [valuesKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const clearForm = () => {
     clearSaved();
     reset(emptyCoverData());
@@ -149,9 +155,7 @@ export default function App() {
   const requireType = (): CoverType | null => {
     if (!type) {
       setError('Choose a cover type first.');
-      document
-        .getElementById('cover-type')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('cover-type')?.scrollIntoView({ block: 'start' });
       return null;
     }
     return type;
@@ -263,132 +267,186 @@ export default function App() {
 
   const working = busy !== null || converting !== null;
 
+  const steps = [
+    { id: 'cover-type', label: 'Cover type', done: type !== null },
+    { id: 'details', label: 'Details', done: detailsDone },
+    { id: 'upload', label: 'Upload', done: upload !== null },
+    { id: 'download', label: 'Download', done: result !== null },
+  ];
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[640px] flex-col px-4 pt-8 pb-6 sm:pt-12">
-      <header className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Cover Page Generator</h1>
-        <p className="mt-1 text-muted">
-          Fill in your details, add your report, and download it with the cover page in front.
-        </p>
-      </header>
+    <div className="flex min-h-dvh flex-col">
+      <Header steps={steps} />
 
       <main className="flex-1">
-        <form ref={formRef} onSubmit={generate} noValidate className="space-y-10">
-          <div id="cover-type">
-            <CoverTypePicker
-              value={type}
-              onChange={(t) => {
-                setType(t);
-                setError(null);
-              }}
-            />
+        <Hero />
+        <form
+          ref={formRef}
+          onSubmit={generate}
+          noValidate
+          className="wrap grid gap-x-16 gap-y-16 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_340px]"
+        >
+          <div className="min-w-0 space-y-16">
+            <div id="cover-type" className="reveal">
+              <CoverTypePicker
+                value={type}
+                onChange={(t) => {
+                  setType(t);
+                  setError(null);
+                }}
+              />
+            </div>
+            <div id="details" className="reveal border-t border-line pt-12">
+              <DetailsForm
+                register={register}
+                errors={errors}
+                done={detailsDone}
+                onClear={clearForm}
+              />
+            </div>
           </div>
 
-          <DetailsForm register={register} errors={errors} onClear={clearForm} />
-
-          {type && (
-            <section aria-label="Preview">
-              <Preview data={preview} type={type} />
-            </section>
-          )}
-
-          <FileDrop upload={upload} onUpload={setUpload} onClear={() => setUpload(null)} />
-
-          {upload?.kind === 'docx' && (
-            <fieldset>
-              <legend className="field-label">Download as</legend>
-              {pdfConfigured ? (
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ['pdf', 'PDF'],
-                      ['docx', 'Word (.docx)'],
-                      ['both', 'Both'],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <label key={v} className="chip">
-                      <input
-                        type="radio"
-                        name="docxFormat"
-                        value={v}
-                        checked={docxFormat === v}
-                        onChange={() => setDocxFormat(v)}
-                        className="sr-only"
-                      />
-                      {label}
-                    </label>
-                  ))}
+          {/* Beside the steps on wide screens; between the details and the upload on phones. */}
+          <aside
+            aria-label="Preview"
+            className={`lg:col-start-2 lg:row-span-2 lg:row-start-1 ${type ? '' : 'hidden lg:block'}`}
+          >
+            <div className="lg:sticky lg:top-24">
+              {type ? (
+                <Preview data={preview} type={type} />
+              ) : (
+                <div className="grid aspect-[612/792] place-items-center rounded-lg border border-dashed border-field p-8 text-center text-sm text-muted">
+                  Choose a cover type to see your page here.
                 </div>
-              ) : (
-                <p className="text-sm text-muted">Word (.docx). PDF conversion not configured.</p>
               )}
-            </fieldset>
-          )}
+            </div>
+          </aside>
 
-          <div className="space-y-3">
-            <button type="submit" className="btn-primary w-full" disabled={working}>
-              {busy ? (
-                <>
-                  <span className="spinner" aria-hidden="true" /> {busy}
-                </>
-              ) : converting ? (
-                <>
-                  <span className="spinner" aria-hidden="true" /> {STAGE_TEXT[converting]}
-                </>
-              ) : (
-                'Generate & Download'
+          <div className="min-w-0 space-y-16">
+            <div id="upload" className="reveal border-t border-line pt-12">
+              <FileDrop upload={upload} onUpload={setUpload} onClear={() => setUpload(null)} />
+            </div>
+            <section
+              id="download"
+              aria-labelledby="download-title"
+              className="space-y-6 border-t border-line pt-12"
+            >
+              <h2 id="download-title" className="step-title">
+                <StepTitle n={4} label="Download" title="Get your file" done={result !== null} />
+              </h2>
+              {upload?.kind === 'docx' && (
+                <fieldset>
+                  <legend className="field-label">Download as</legend>
+                  {pdfConfigured ? (
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          ['pdf', 'PDF'],
+                          ['docx', 'Word (.docx)'],
+                          ['both', 'Both'],
+                        ] as const
+                      ).map(([v, label]) => (
+                        <label key={v} className="chip">
+                          <input
+                            type="radio"
+                            name="docxFormat"
+                            value={v}
+                            checked={docxFormat === v}
+                            onChange={() => setDocxFormat(v)}
+                            className="sr-only"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted">
+                      Word (.docx). PDF conversion not configured.
+                    </p>
+                  )}
+                </fieldset>
               )}
-            </button>
-            {error && (
-              <p role="alert" className="field-error">
-                {error}
-              </p>
-            )}
-            {!upload && (
-              <p className="text-center text-sm text-muted">
-                Only need the cover page?{' '}
+
+              <div className="space-y-3">
                 <button
-                  type="button"
-                  className="link"
-                  onClick={actions.onCoverPdf}
+                  type="submit"
+                  className="btn-primary min-h-14 w-full text-lg"
                   disabled={working}
                 >
-                  PDF
-                </button>{' '}
-                ·{' '}
-                <button
-                  type="button"
-                  className="link"
-                  onClick={actions.onCoverDocx}
-                  disabled={working}
-                >
-                  DOCX
+                  {busy ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" /> {busy}
+                    </>
+                  ) : converting ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" /> {STAGE_TEXT[converting]}
+                    </>
+                  ) : (
+                    <>
+                      Generate & Download
+                      <span aria-hidden="true" className="arrow">
+                        →
+                      </span>
+                    </>
+                  )}
                 </button>
-              </p>
-            )}
-          </div>
+                {error && (
+                  <p role="alert" className="field-error">
+                    {error}
+                  </p>
+                )}
+                {!upload && (
+                  <p className="text-center text-sm text-muted">
+                    Only need the cover page?{' '}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={actions.onCoverPdf}
+                      disabled={working}
+                    >
+                      PDF
+                    </button>{' '}
+                    ·{' '}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={actions.onCoverDocx}
+                      disabled={working}
+                    >
+                      DOCX
+                    </button>
+                  </p>
+                )}
+              </div>
 
-          {result && upload && (
-            <DownloadPanel
-              kind={upload.kind}
-              pdfConfigured={pdfConfigured}
-              converting={converting}
-              conversionError={conversionError}
-              busy={busy !== null}
-              {...actions}
-            />
-          )}
-          {!result && conversionError && (
-            <p role="alert" className="field-error">
-              {conversionError}
-            </p>
-          )}
+              {result && upload && (
+                <DownloadPanel
+                  kind={upload.kind}
+                  pdfConfigured={pdfConfigured}
+                  converting={converting}
+                  conversionError={conversionError}
+                  busy={busy !== null}
+                  {...actions}
+                />
+              )}
+              {!result && conversionError && (
+                <p role="alert" className="field-error">
+                  {conversionError}
+                </p>
+              )}
+            </section>
+          </div>
         </form>
       </main>
 
-      <footer className="mt-12 border-t border-line pt-4 text-sm text-muted">
-        Cover pages are made in your browser. Word files are sent to iLovePDF only when you ask for
-        a PDF, and are deleted from iLovePDF right after conversion.
+      <footer className="border-t border-line">
+        <div className="wrap flex flex-col gap-4 py-8 md:flex-row md:items-center md:gap-12">
+          <Logo oneColor />
+          <p className="max-w-[72ch] text-sm leading-relaxed text-muted">
+            Cover pages are made in your browser. Word files are sent to iLovePDF only when you ask
+            for a PDF, and are deleted from iLovePDF right after conversion.
+          </p>
+        </div>
       </footer>
     </div>
   );

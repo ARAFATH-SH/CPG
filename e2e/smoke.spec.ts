@@ -29,7 +29,9 @@ async function fillForm(page: Page) {
 
 test('PDF upload → merged PDF download', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Cover Page Generator' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Put the right cover on your report' }),
+  ).toBeVisible();
   await expect(page.locator('img[alt*="Daffodil" i]')).toHaveCount(0);
   await fillForm(page);
   await expect(page.getByRole('img', { name: 'Preview of the cover page' })).toHaveClass(

@@ -15,7 +15,7 @@ export function Preview({ data, type }: { data: CoverData; type: CoverType }) {
         const { previewCover } = await import('../lib/generate');
         const bytes = await previewCover(data, type);
         if (cancelled || !canvasRef.current) return;
-        const width = Math.min(300, canvasRef.current.parentElement?.clientWidth ?? 300);
+        const width = canvasRef.current.parentElement?.clientWidth ?? 300;
         await renderFirstPage(bytes, canvasRef.current, width);
         if (!cancelled) setState('ready');
       } catch (e) {
@@ -32,13 +32,13 @@ export function Preview({ data, type }: { data: CoverData; type: CoverType }) {
   }, [key]);
 
   return (
-    <figure className="mx-auto w-full max-w-[300px]">
-      <div className="relative aspect-[612/792] overflow-hidden rounded-md border border-line bg-white shadow-sm">
+    <figure className="mx-auto w-full max-w-[340px] animate-pop">
+      <div className="relative aspect-[612/792] overflow-hidden rounded-lg border border-line bg-white shadow-[0_24px_48px_-28px_rgb(0_0_0/0.4)]">
         <canvas
           ref={canvasRef}
           role="img"
           aria-label="Preview of the cover page"
-          className={`block transition-opacity ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+          className={`block h-auto! w-full! transition-opacity duration-500 ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`}
         />
         {state !== 'ready' && (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-neutral-500">
@@ -46,7 +46,8 @@ export function Preview({ data, type }: { data: CoverData; type: CoverType }) {
           </p>
         )}
       </div>
-      <figcaption className="mt-2 text-center text-sm text-muted">
+      <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm text-muted">
+        <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-done" />
         Live preview of page 1
       </figcaption>
     </figure>

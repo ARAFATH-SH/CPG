@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { StepTitle } from './StepTitle';
 import type { Upload } from '../lib/generate';
 import { formatBytes, readUpload } from '../lib/upload';
 
@@ -31,30 +32,37 @@ export function FileDrop({
   return (
     <fieldset>
       <legend className="step-title">
-        <span className="step-num" aria-hidden="true">
-          3
-        </span>
-        Your assignment or lab report
+        <StepTitle
+          n={3}
+          label="Upload"
+          title="Add your assignment or lab report"
+          done={upload !== null}
+        />
       </legend>
       <div
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
         }}
-        onDragLeave={() => setDragging(false)}
+        onDragLeave={(e) => {
+          // Moving over a child element also fires dragleave; only react to really leaving.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
           void take(e.dataTransfer.files);
         }}
-        className={`rounded-lg border-2 border-dashed p-5 text-center transition-colors ${
-          dragging ? 'border-accent bg-accent-soft' : 'border-line'
+        className={`rounded-2xl border border-dashed p-6 text-center transition duration-200 sm:p-8 ${
+          dragging
+            ? 'scale-[1.01] border-accent bg-accent-soft'
+            : 'border-field hover:border-accent'
         }`}
       >
         {upload ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 text-left">
+          <div className="flex animate-pop flex-wrap items-center justify-between gap-4 text-left">
             <div className="min-w-0">
-              <p className="truncate font-medium" title={upload.file.name}>
+              <p className="truncate font-semibold" title={upload.file.name}>
                 {upload.file.name}
               </p>
               <p className="text-sm text-muted">
@@ -83,7 +91,19 @@ export function FileDrop({
           </div>
         ) : (
           <>
-            <p className="mb-3 text-muted">Drag and drop a file here, or</p>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+              className={`mx-auto mb-4 size-8 text-accent transition-transform duration-300 ${dragging ? 'translate-y-1.5' : ''}`}
+            >
+              <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 16v4h16v-4" />
+            </svg>
+            <p className="mb-4 text-body">
+              {dragging ? 'Drop it to add it' : 'Drag and drop a file here, or'}
+            </p>
             <button
               type="button"
               className="btn-secondary"
@@ -91,7 +111,7 @@ export function FileDrop({
             >
               Choose file
             </button>
-            <p className="mt-3 text-sm text-muted">PDF or Word (.docx), up to 50 MB</p>
+            <p className="mt-4 text-sm text-muted">PDF or Word (.docx), up to 50 MB</p>
           </>
         )}
         <input

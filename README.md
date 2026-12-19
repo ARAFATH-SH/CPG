@@ -51,6 +51,7 @@ The script finds each cover **by its title**, checks the criteria and totals, an
 
 ### Fonts
 
+- **Inter** and **JetBrains Mono** (both OFL 1.1) are the website's own fonts, bundled from the `@fontsource-variable` packages (no CDN). They are never used on the cover pages.
 - **Tinos** (metric-compatible with Times New Roman), in `public/fonts/`. It is embedded, subset, in every PDF for the text the student types. Tinos is now under the SIL Open Font License 1.1 (it used to be Apache 2.0), and the licence is next to the files.
 - **Carlito** (metric-compatible with Calibri, OFL 1.1), in `templates/fonts/`. It is used only for fixed template text: the titles and the table heading. At build time the extract script stores the outlines of just those characters in `generated.json`, so the browser never downloads the 1.3 MB font. pdf-lib's own subsetting also garbled this Carlito build. The PDF draws these outlines, plus an invisible text layer so the words can still be searched.
 

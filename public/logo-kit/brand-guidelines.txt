@@ -1,0 +1,29 @@
+COVER PAGE GENERATOR — BRAND KIT
+Redrawn as editable vector SVGs from the user's supplied brand-guide image.
+
+Brand colours:
+Navy Blue:     #142B4A
+Emerald Green: #16A36A
+White:         #FFFFFF
+Light Neutral: #E9EEF3
+
+Brand construction:
+- Navy document sheet with a folded top-right corner
+- Three navy document text strokes
+- Navy graduation cap
+- Emerald tassel hanging from the left of the cap
+- Emerald orbital swoosh sweeping around the lower document
+- Bold two-line wordmark: “Cover Page” in navy, “Generator” in emerald
+
+Assets:
+01-primary-horizontal.svg       Main website header lockup
+02-stacked-logo.svg              Centered / social profile lockup
+03-icon-only.svg                 Standalone symbol
+04-one-color-navy-icon.svg       Single-colour icon
+05-one-color-navy-horizontal.svg Single-colour horizontal lockup
+06-reversed-white-on-navy.svg    Dark background lockup
+07-favicon.svg                   Square browser/app icon
+08-wordmark.svg                  Wordmark without symbol
+
+All files are actual editable vector SVGs. Wordmark uses an Inter/Arial
+font stack; for closest appearance, load Inter ExtraBold (800) on the website.

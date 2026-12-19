@@ -1,3 +1,4 @@
+import { Tick } from './StepTitle';
 import { STAGE_TEXT, type ConversionStage } from '../lib/ilovepdf';
 import type { UploadKind } from '../lib/generate';
 
@@ -18,8 +19,12 @@ interface Props {
 export function DownloadPanel(p: Props) {
   const disabled = p.busy || p.converting !== null;
   return (
-    <section aria-labelledby="dl-title" className="rounded-lg border border-line bg-surface p-4">
-      <h2 id="dl-title" className="mb-3 font-semibold">
+    <section
+      aria-labelledby="dl-title"
+      className="animate-rise rounded-2xl border border-done bg-surface p-5 sm:p-6"
+    >
+      <h2 id="dl-title" className="mb-4 flex items-center gap-2.5 text-lg font-semibold">
+        <Tick />
         Your files are ready
       </h2>
       {p.kind === 'docx' ? (
