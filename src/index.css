@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #ffffff;
+  --color-ink: #16181d;
+  --color-muted: #5b6270;
+  --color-line: #d6d9de;
+  --color-surface: #ffffff;
+  --color-accent: #0f766e;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e6f4f2;
+  --color-danger: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #111317;
+    --color-ink: #eceef1;
+    --color-muted: #a3aab6;
+    --color-line: #363b44;
+    --color-surface: #181b20;
+    --color-accent: #2dd4bf;
+    --color-accent-ink: #062925;
+    --color-accent-soft: #11302c;
+    --color-danger: #ff8a80;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+@layer components {
+  .step-title {
+    @apply mb-4 flex items-center gap-2 text-lg font-semibold;
+  }
+  .step-num {
+    @apply grid size-7 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .field {
+    @apply block min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus-visible:border-accent aria-invalid:border-danger;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-danger;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-lg font-semibold text-accent-ink transition-opacity hover:opacity-90;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 py-2 font-medium hover:border-accent;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-muted hover:text-ink;
+  }
+  .link {
+    @apply inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2 hover:no-underline;
+  }
+  .chip {
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line px-4 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent;
+  }
+  .spinner {
+    @apply inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+}

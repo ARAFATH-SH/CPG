@@ -1,0 +1,5 @@
+dist
+node_modules
+src/templates/generated.json
+public/fonts
+tests/fixtures/files
