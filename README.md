@@ -13,7 +13,7 @@ A small web app for Daffodil International University (DIU) students. Pick a cov
 | DOCX | **DOCX** (made in the browser), **PDF** (the merged DOCX converted by iLovePDF), or **both** (two files, or one ZIP on iPhone/iPad). |
 | Any | *Cover page only*: PDF or DOCX. |
 
-Output files are named `<StudentID>_<CourseCode>_<CoverType>.pdf|.docx`.
+Output files are named `<StudentID>_<CourseCode>_<CoverType>.pdf|.docx`, unless the student types their own name in **File name** (step 4).
 
 ## Run it
 

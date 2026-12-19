@@ -12,8 +12,10 @@ import { StepTitle } from './components/StepTitle';
 import { DownloadPanel } from './components/DownloadPanel';
 import {
   coverDataSchema,
+  customFileName,
   emptyCoverData,
   outputFileName,
+  pdfTitle,
   type CoverData,
   type CoverDataInput,
   type CoverType,
@@ -72,6 +74,7 @@ export default function App() {
   };
   const [pdfConfigured, setPdfConfigured] = useState(false);
   const [docxFormat, setDocxFormat] = useState<DocxFormat>('docx');
+  const [fileName, setFileName] = useState('');
   const [storedResult, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,24 +127,39 @@ export default function App() {
     clearSaved();
     reset(emptyCoverData());
     setType(null);
+    setFileName('');
     setResult(null);
     setError(null);
   };
 
-  const names = (data: CoverData, t: CoverType) => ({
-    pdf: outputFileName(data, t, 'pdf'),
-    docx: outputFileName(data, t, 'docx'),
-    zip: outputFileName(data, t, 'zip'),
-    coverPdf: outputFileName(data, t, 'pdf', '_cover'),
-    coverDocx: outputFileName(data, t, 'docx', '_cover'),
-  });
+  const ownName = customFileName(fileName);
+  const names = (data: CoverData, t: CoverType) => {
+    const name = (ext: 'pdf' | 'docx' | 'zip', suffix = '') =>
+      ownName ? `${ownName}${suffix}.${ext}` : outputFileName(data, t, ext, suffix);
+    // With a report added, mark cover-only files so they can't be mistaken for the full document.
+    const coverSuffix = ownName && !upload ? '' : '_cover';
+    return {
+      pdf: name('pdf'),
+      docx: name('docx'),
+      zip: name('zip'),
+      coverPdf: name('pdf', coverSuffix),
+      coverDocx: name('docx', coverSuffix),
+    };
+  };
+
+  /** PDF viewers show the title inside the file, so a name the student typed goes there too. */
+  const named = async (pdf: Blob, name: string): Promise<Blob> =>
+    ownName ? (await engine()).withPdfTitle(pdf, name.replace(/\.pdf$/, '')) : pdf;
 
   /** Convert the merged DOCX with iLovePDF (cached in `result`). */
   const getPdfOfDocx = async (docx: Blob, data: CoverData, t: CoverType): Promise<Blob | null> => {
     setConversionError(null);
     setConverting('starting');
     try {
-      const pdf = await convertDocxToPdf(docx, names(data, t).docx, { onProgress: setConverting });
+      const converted = await convertDocxToPdf(docx, outputFileName(data, t, 'docx'), {
+        onProgress: setConverting,
+      });
+      const pdf = await (await engine()).withPdfTitle(converted, pdfTitle(data, t));
       setResult((r) => ({ ...r, key: currentKey, docx, pdf }));
       return pdf;
     } catch (e) {
@@ -175,7 +193,7 @@ export default function App() {
       if (upload.kind === 'pdf') {
         const pdf = await (await engine()).pdfWithCover(data, t, upload);
         setResult({ key: currentKey, pdf });
-        downloadBlob(pdf, n.pdf);
+        downloadBlob(await named(pdf, n.pdf), n.pdf);
         return;
       }
       const docx = await (await engine()).docxWithCover(data, t, upload);
@@ -188,12 +206,12 @@ export default function App() {
       setBusy(null);
       const pdf = await getPdfOfDocx(docx, data, t);
       if (format === 'pdf') {
-        if (pdf) downloadBlob(pdf, n.pdf);
+        if (pdf) downloadBlob(await named(pdf, n.pdf), n.pdf);
       } else if (pdf) {
         await downloadBoth(
           [
             { blob: docx, name: n.docx },
-            { blob: pdf, name: n.pdf },
+            { blob: await named(pdf, n.pdf), name: n.pdf },
           ],
           n.zip,
         );
@@ -225,11 +243,10 @@ export default function App() {
       if (result?.docx) downloadBlob(result.docx, names(d, t).docx);
     }),
     onPdf: withData(async (d, t) => {
-      if (result?.pdf) return downloadBlob(result.pdf, names(d, t).pdf);
-      if (result?.docx) {
-        const pdf = await getPdfOfDocx(result.docx, d, t);
-        if (pdf) downloadBlob(pdf, names(d, t).pdf);
-      }
+      const pdf = result?.pdf ?? (result?.docx ? await getPdfOfDocx(result.docx, d, t) : undefined);
+      if (!pdf) return;
+      const n = names(d, t);
+      downloadBlob(await named(pdf, n.pdf), n.pdf);
     }),
     onBoth: withData(async (d, t) => {
       if (!result?.docx) return;
@@ -239,7 +256,7 @@ export default function App() {
       await downloadBoth(
         [
           { blob: result.docx, name: n.docx },
-          { blob: pdf, name: n.pdf },
+          { blob: await named(pdf, n.pdf), name: n.pdf },
         ],
         n.zip,
       );
@@ -252,18 +269,30 @@ export default function App() {
       downloadBlob(
         await zipBlobs([
           { blob: result.docx, name: n.docx },
-          { blob: pdf, name: n.pdf },
+          { blob: await named(pdf, n.pdf), name: n.pdf },
         ]),
         n.zip,
       );
     }),
-    onCoverPdf: withData(async (d, t) =>
-      downloadBlob(await (await engine()).coverOnlyPdf(d, t, upload), names(d, t).coverPdf),
-    ),
+    onCoverPdf: withData(async (d, t) => {
+      const pdf = await (await engine()).coverOnlyPdf(d, t, upload);
+      const n = names(d, t);
+      downloadBlob(await named(pdf, n.coverPdf), n.coverPdf);
+    }),
     onCoverDocx: withData(async (d, t) =>
       downloadBlob(await (await engine()).coverOnlyDocx(d, t), names(d, t).coverDocx),
     ),
   };
+
+  /** What "Generate & Download" (or the cover-only links) will save, shown under the name field. */
+  const savedAs = (() => {
+    if (!type) return null;
+    const n = names(preview, type);
+    if (!upload) return `${n.coverPdf} or .docx`;
+    if (upload.kind === 'pdf') return n.pdf;
+    if (!pdfConfigured || docxFormat === 'docx') return n.docx;
+    return docxFormat === 'pdf' ? n.pdf : `${n.pdf} and .docx`;
+  })();
 
   const working = busy !== null || converting !== null;
 
@@ -366,6 +395,32 @@ export default function App() {
                   )}
                 </fieldset>
               )}
+
+              <div>
+                <label htmlFor="file-name" className="field-label">
+                  File name <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="file-name"
+                  type="text"
+                  className="field"
+                  value={fileName}
+                  onChange={(e) => setFileName(e.target.value)}
+                  placeholder="My lab report"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="file-name-hint"
+                />
+                <p id="file-name-hint" className="mt-1.5 text-sm break-words text-muted">
+                  {savedAs ? (
+                    <>
+                      Saves as <span className="font-medium text-ink">{savedAs}</span>
+                    </>
+                  ) : (
+                    'Leave empty to name it from your student ID, course code and cover type.'
+                  )}
+                </p>
+              </div>
 
               <div className="space-y-3">
                 <button

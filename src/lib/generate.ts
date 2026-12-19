@@ -4,7 +4,7 @@
  */
 import { loadAssets } from './assets';
 import { buildPdfCover } from './pdfCover';
-import { coverAtSize, mergeCoverWithPdf } from './mergePdf';
+import { coverAtSize, mergeCoverWithPdf, retitlePdf } from './mergePdf';
 import { buildCoverOnlyDocx, buildDocxWithCover } from './docxCover';
 import { pdfTitle, type CoverData, type CoverType } from './coverData';
 
@@ -35,6 +35,16 @@ export async function pdfWithCover(
   const cover = await buildPdfCover(data, type, assets);
   const merged = await mergeCoverWithPdf(cover, upload.bytes, { title: pdfTitle(data, type) });
   return toBlob(merged, 'application/pdf');
+}
+
+/** Give a finished PDF a new viewer title. If that fails, the PDF is returned as it was. */
+export async function withPdfTitle(pdf: Blob, title: string): Promise<Blob> {
+  try {
+    return toBlob(await retitlePdf(await pdf.arrayBuffer(), title), 'application/pdf');
+  } catch (e) {
+    console.error(e);
+    return pdf;
+  }
 }
 
 export async function docxWithCover(

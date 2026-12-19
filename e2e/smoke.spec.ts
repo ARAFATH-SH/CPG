@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Download, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,4 +97,48 @@ test('shows validation errors and asks for a file', async ({ page }) => {
   await fillForm(page);
   await page.getByRole('button', { name: 'Generate & Download' }).click();
   await expect(page.getByRole('alert')).toContainText('Add your assignment or lab report');
+});
+
+/** The file name, and the title PDF viewers show, which is the same unless given. */
+async function expectNamed(download: Download, name: string, title = name) {
+  expect(download.suggestedFilename()).toBe(`${name}.pdf`);
+  const doc = await PDFDocument.load(readFileSync(await download.path()));
+  expect(doc.getTitle()).toBe(title);
+}
+
+test('downloads use the file name the student typed, also when renamed afterwards', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await fillForm(page);
+  const name = page.getByLabel('File name');
+
+  // Cover page only, before a report is added.
+  await name.fill('Just the cover');
+  let download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'PDF', exact: true }).click();
+  await expectNamed(await download, 'Just the cover');
+
+  await page.getByTestId('file-input').setInputFiles(path.join(FIX, 'letter.pdf'));
+  await name.fill('My Lab Report 3.pdf');
+  await expect(page.getByText('Saves as My Lab Report 3.pdf')).toBeVisible();
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Generate & Download' }).click();
+  await expectNamed(await download, 'My Lab Report 3');
+
+  // Renaming keeps the finished file, so it can be downloaded again straight away.
+  await name.fill('Final version');
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  await expectNamed(await download, 'Final version');
+
+  // Empty goes back to the automatic name.
+  await name.fill('');
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  await expectNamed(
+    await download,
+    '221-15-1234_CSE221_Lab_Report',
+    'CSE221 - Lab Report - 221-15-1234',
+  );
 });

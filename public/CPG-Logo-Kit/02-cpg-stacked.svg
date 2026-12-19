@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="710" viewBox="0 0 530 355" role="img" aria-label="CPG stacked logo"><g transform="translate(115 0) scale(.78)">
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M78 92 Q78 84 87 84 L183 84 L222 123 L222 252 Q222 265 209 265 L91 265 Q78 265 78 252 Z" fill="none" stroke="#142B4A" stroke-width="15"/>
+<path d="M183 86 L183 126 L222 126" fill="none" stroke="#142B4A" stroke-width="14"/>
+<path d="M112 160 H185 M112 190 H185 M112 220 H170" fill="none" stroke="#142B4A" stroke-width="12"/>
+<path d="M35 66 L142 20 L253 66 L144 112 Z" fill="#142B4A"/>
+<path d="M76 84 L144 119 L211 86 L211 105 Q145 149 76 105 Z" fill="#142B4A"/>
+<path d="M52 75 L52 125" stroke="#16A36A" stroke-width="8"/>
+<path d="M52 121 C43 130 42 145 43 158 Q52 166 61 158 C62 145 61 130 52 121 Z" fill="#16A36A"/>
+<path d="M34 235 C61 283 151 278 227 207 C254 181 269 153 264 136" fill="none" stroke="#16A36A" stroke-width="17"/>
+</g></g><g font-family="Inter,Arial,sans-serif" font-weight="800" text-anchor="middle"><text x="265" y="290" font-size="92" fill="#142B4A">CPG</text><text x="265" y="332" font-size="19" letter-spacing="1.2" fill="#16A36A">COVER PAGE GENERATOR</text></g></svg>

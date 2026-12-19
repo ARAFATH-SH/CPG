@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, degrees } from 'pdf-lib';
 import { LETTER } from './pdfCover';
 
 export class PdfEncryptedError extends Error {
@@ -52,6 +52,27 @@ export async function firstPageSize(bytes: ArrayBuffer | Uint8Array): Promise<Pa
 }
 
 /**
+ * Set the title that PDF viewers show in their tab or title bar instead of the file name.
+ * Word and others also store a title in an XMP stream, which some viewers prefer, so that old
+ * copy is dropped.
+ */
+function setViewerTitle(doc: PDFDocument, title: string): void {
+  doc.setTitle(title, { showInWindowTitleBar: true });
+  doc.catalog.delete(PDFName.of('Metadata'));
+  doc.setModificationDate(new Date());
+}
+
+/** The same PDF with a different viewer title. */
+export async function retitlePdf(
+  bytes: ArrayBuffer | Uint8Array,
+  title: string,
+): Promise<Uint8Array> {
+  const doc = await loadUserPdf(bytes);
+  setViewerTitle(doc, title);
+  return doc.save();
+}
+
+/**
  * Put the cover page (Letter, from buildPdfCover) in front of the student's PDF.
  * The student's pages, outline, links and forms are kept as they are: the cover is copied
  * into their document with copyPages and inserted at index 0. If their first page is not
@@ -85,8 +106,7 @@ export async function mergeCoverWithPdf(
       yScale: scale,
     });
   }
-  user.setTitle(meta.title, { showInWindowTitleBar: true });
-  user.setModificationDate(new Date());
+  setViewerTitle(user, meta.title);
   return user.save();
 }
 

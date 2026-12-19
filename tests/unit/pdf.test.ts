@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFName, PDFDocument } from 'pdf-lib';
 import { buildPdfCover, LETTER } from '../../src/lib/pdfCover';
 import {
   mergeCoverWithPdf,
+  retitlePdf,
   PdfEncryptedError,
   PdfInvalidError,
   firstPageSize,
@@ -153,3 +154,19 @@ function encryptedPdf(): Uint8Array {
   body += `trailer << /Size ${objs.length + 1} /Root 1 0 R /Encrypt 4 0 R /ID [<00> <00>] >>\nstartxref\n${xref}\n%%EOF`;
   return new TextEncoder().encode(body);
 }
+
+describe('retitlePdf', () => {
+  it('changes the viewer title, drops the old XMP copy and keeps the pages', async () => {
+    const src = await PDFDocument.create();
+    src.addPage();
+    src.addPage();
+    src.setTitle('Old title');
+    const xmp = src.context.stream('<dc:title>Old title</dc:title>', { Type: 'Metadata' });
+    src.catalog.set(PDFName.of('Metadata'), src.context.register(xmp));
+
+    const out = await PDFDocument.load(await retitlePdf(await src.save(), 'ল্যাব রিপোর্ট ৩'));
+    expect(out.getTitle()).toBe('ল্যাব রিপোর্ট ৩');
+    expect(out.catalog.has(PDFName.of('Metadata'))).toBe(false);
+    expect(out.getPageCount()).toBe(2);
+  });
+});

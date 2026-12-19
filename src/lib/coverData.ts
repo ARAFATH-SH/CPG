@@ -164,6 +164,24 @@ export function outputFileName(
   return `${parts.slice(0, 120)}${suffix}.${ext}`;
 }
 
+/**
+ * The student's own file name, without an extension. Spaces and any script (e.g. Bangla) are kept;
+ * only what Windows, macOS or Linux can't store is removed. Empty means "use the automatic name".
+ */
+export function customFileName(input: string): string {
+  const name = input
+    .normalize('NFC')
+    .replace(/[\p{Cc}\\/:*?"<>|]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/(\s*\.(pdf|docx?|zip))+$/i, '')
+    .replace(/^[.\s]+/, '');
+  return Array.from(name)
+    .slice(0, 80)
+    .join('')
+    .replace(/[.\s]+$/, '');
+}
+
 export function pdfTitle(d: Pick<CoverData, 'studentId' | 'courseCode'>, type: CoverType): string {
   return `${clean(d.courseCode)} - ${COVER_TITLES[type]} - ${clean(d.studentId)}`;
 }

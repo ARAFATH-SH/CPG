@@ -6,6 +6,7 @@ import {
   formatDate,
   formatSemester,
   infoBlockLines,
+  customFileName,
   outputFileName,
   pdfTitle,
 } from '../../src/lib/coverData';
@@ -65,6 +66,17 @@ describe('file names and titles', () => {
     expect(outputFileName({ studentId: 'Ümit', courseCode: '' }, 'labReport', 'zip')).toBe(
       'Umit_Lab_Report.zip',
     );
+  });
+
+  it('keeps a custom file name, minus extensions and characters a disk cannot store', () => {
+    expect(customFileName('  My Lab  Report 3 ')).toBe('My Lab Report 3');
+    expect(customFileName('Report.pdf')).toBe('Report');
+    expect(customFileName('Report v1.2.docx')).toBe('Report v1.2');
+    expect(customFileName('a/b\\c:d*e?"f"<g>|h')).toBe('a b c d e f g h');
+    expect(customFileName('ল্যাব রিপোর্ট')).toBe('ল্যাব রিপোর্ট'.normalize('NFC'));
+    expect(customFileName('../..')).toBe('');
+    expect(customFileName(' .pdf ')).toBe('');
+    expect(Array.from(customFileName('😀'.repeat(200)))).toHaveLength(80);
   });
 
   it('makes the PDF title', () => {

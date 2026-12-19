@@ -1,0 +1,8 @@
+CPG — COVER PAGE GENERATOR
+Brand mark: navy document with folded corner and three lines, navy graduation cap,
+emerald tassel, emerald orbital swoosh.
+Wordmark: CPG with COVER PAGE GENERATOR descriptor.
+Colours: Navy #142B4A; Emerald #16A36A; White #FFFFFF; Neutral #E9EEF3.
+SVG assets: primary horizontal, stacked, icon-only, one-colour icon,
+one-colour horizontal, reversed dark-background, favicon, wordmark.
+Editable vector SVG. Inter ExtraBold (800) recommended for wordmark.
