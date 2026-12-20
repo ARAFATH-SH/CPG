@@ -8,8 +8,9 @@
  * Env (server-side only, never VITE_*):
  *   ILOVEPDF_PUBLIC_KEY   project public key  (required)
  *   ILOVEPDF_SECRET_KEY   project secret key  (needed for ILOVEPDF_TOKEN_MODE=selfsigned)
- *   ALLOWED_ORIGINS       comma-separated origins, e.g. https://covers.example.com
- *                         (if empty, only http://localhost:* and http://127.0.0.1:* are allowed)
+ *   ALLOWED_ORIGINS       extra comma-separated origins, e.g. https://covers.example.com
+ *                         (the site's own origin is always allowed; if this is empty,
+ *                         http://localhost:* and http://127.0.0.1:* are allowed too)
  *   ILOVEPDF_TOKEN_MODE   "auth" (default: POST https://api.ilovepdf.com/v1/auth with the public key)
  *                         or "selfsigned" (HS256 JWT signed with the secret key, 10-minute expiry)
  */
@@ -63,6 +64,18 @@ export function isOriginAllowed(
     .filter(Boolean);
   if (allowed.length === 0) return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   return allowed.includes(origin.replace(/\/+$/, ''));
+}
+
+/** True when the page calling us is served from the same host as this function. */
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  try {
+    const host = request.headers.get('host') ?? new URL(request.url).host;
+    return new URL(origin).host === host.toLowerCase();
+  } catch {
+    return false; // e.g. Origin: null
+  }
 }
 
 function clientIp(req: Request): string {
@@ -129,7 +142,7 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isOriginAllowed(request.headers.get('origin'))) {
+  if (!isSameOrigin(request) && !isOriginAllowed(request.headers.get('origin'))) {
     return json({ error: 'forbidden_origin' }, 403);
   }
   if (!isConfigured()) return json({ error: 'not_configured' }, 503);

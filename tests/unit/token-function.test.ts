@@ -52,6 +52,23 @@ describe('token function', () => {
     expect((await POST(req(null))).status).toBe(403);
   });
 
+  it("always allows the site's own origin, whatever ALLOWED_ORIGINS says", async () => {
+    for (const allowed of ['', 'https://other.example.com']) {
+      vi.stubEnv('ALLOWED_ORIGINS', allowed);
+      expect((await POST(req('https://covers.example.com'))).status).toBe(200);
+      expect((await POST(req('https://evil.example.com'))).status).toBe(403);
+      expect((await POST(req('https://covers.example.com.evil.com'))).status).toBe(403);
+      expect((await POST(req('null'))).status).toBe(403);
+    }
+  });
+
+  it('compares with the Host header when there is one', async () => {
+    vi.stubEnv('ALLOWED_ORIGINS', '');
+    const r = req('https://preview.example.app');
+    r.headers.set('host', 'preview.example.app');
+    expect((await POST(r)).status).toBe(200);
+  });
+
   it('allows only localhost when ALLOWED_ORIGINS is empty', () => {
     expect(isOriginAllowed('http://localhost:3000', '')).toBe(true);
     expect(isOriginAllowed('http://127.0.0.1:5173', '')).toBe(true);

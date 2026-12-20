@@ -73,7 +73,7 @@ Steps 2–6 have a 90-second timeout, progress messages ("Uploading… Convertin
 **The token function** (`api/ilovepdf-token.ts`):
 
 - `GET` returns `{ configured: true|false }` and no token. The page uses it to hide the PDF option when the keys aren't set.
-- `POST` only answers requests whose `Origin` is in `ALLOWED_ORIGINS`. If `ALLOWED_ORIGINS` is empty, only `http://localhost:*` and `http://127.0.0.1:*` are allowed. Responses are always `Cache-Control: no-store`.
+- `POST` only answers requests from the site's own origin (same host as the function, so preview URLs and new domains work without setup) or from an `Origin` listed in `ALLOWED_ORIGINS`. If `ALLOWED_ORIGINS` is empty, `http://localhost:*` and `http://127.0.0.1:*` are allowed too. Responses are always `Cache-Control: no-store`.
 - Rate limit: 20 tokens per IP per 10 minutes, kept **in memory per function instance**. This is a best-effort brake, not a guarantee, because each Vercel instance has its own counter and IPs can be shared or rotated. The iLovePDF domain filter (below) is the real protection.
 - **Token mode.** By default (`ILOVEPDF_TOKEN_MODE=auth`) the function calls the documented `POST https://api.ilovepdf.com/v1/auth` with the public key. `ILOVEPDF_TOKEN_MODE=selfsigned` makes an HS256 JWT signed with the secret key (10-minute expiry, public key in `jti`) without calling iLovePDF. The iLoveAPI docs don't spell out the claims, so this mode copies the layout of the official libraries and is **not verified**. Use it only if `npm run test:live` passes with it, for example if the domain filter blocks the server-side `/auth` call.
 - The keys are only read from server-side env vars. Never put them in `VITE_*` variables.
@@ -93,7 +93,7 @@ Normal `npm test` runs never call iLovePDF; they use a mocked `fetch`.
 3. Under **Settings → Environment Variables**, add:
    - `ILOVEPDF_PUBLIC_KEY`: your iLovePDF project public key
    - `ILOVEPDF_SECRET_KEY`: your iLovePDF project secret key
-   - `ALLOWED_ORIGINS`: your site's origin(s), e.g. `https://your-project.vercel.app,https://covers.example.com`
+   - `ALLOWED_ORIGINS` (optional): extra origins allowed to request tokens; the site's own domain always works, e.g. `https://your-project.vercel.app,https://covers.example.com`
 4. Deploy from the Vercel dashboard.
 5. Once the domain is known, open the iLovePDF developer console (https://developer.ilovepdf.com), go to your project's settings, and **turn on the domain filter** for your site's domain(s). Without it, anyone holding a token could use your credits from anywhere. If conversions then fail with an authorisation error, set `ILOVEPDF_TOKEN_MODE=selfsigned` (see above), redeploy, and test again.
 6. Open the site, convert one Word file to PDF, and check the browser console for the remaining credits.
