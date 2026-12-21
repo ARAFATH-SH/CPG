@@ -10,6 +10,7 @@ import { Preview } from './components/Preview';
 import { Logo } from './components/Logo';
 import { StepTitle } from './components/StepTitle';
 import { DownloadPanel } from './components/DownloadPanel';
+import { InAppBrowserNote, SaveLinks } from './components/SaveLinks';
 import {
   coverDataSchema,
   customFileName,
@@ -22,7 +23,14 @@ import {
 } from './lib/coverData';
 import { clearSaved, loadSaved, save } from './lib/storage';
 import type { Upload } from './lib/generate';
-import { downloadBlob, downloadBoth, zipBlobs } from './lib/download';
+import {
+  downloadBlob,
+  downloadBoth,
+  isInAppBrowser,
+  revokeSaved,
+  zipBlobs,
+  type SavedFile,
+} from './lib/download';
 import {
   convertDocxToPdf,
   isPdfConversionConfigured,
@@ -84,6 +92,13 @@ export default function App() {
     message: string;
   } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const [lastSaved, setLastSaved] = useState<{ key: string; files: SavedFile[] } | null>(null);
+  const inAppBrowser = useMemo(() => isInAppBrowser(), []);
+  // Free the previous files' URLs when new ones replace them, and on unmount.
+  useEffect(() => {
+    const files = lastSaved?.files ?? [];
+    return () => revokeSaved(files);
+  }, [lastSaved]);
 
   const {
     register,
@@ -118,6 +133,12 @@ export default function App() {
   const result = storedResult?.key === currentKey ? storedResult : null;
   const conversionError =
     storedConversionError?.key === currentKey ? storedConversionError.message : null;
+  const savedFiles = lastSaved?.key === currentKey ? lastSaved.files : [];
+
+  /** Keeps the files just downloaded as tap-to-save links, for phones that drop the download. */
+  const offer = (files: SavedFile[]) => {
+    setLastSaved({ key: currentKey, files });
+  };
 
   const preview = useMemo(() => previewData(values), [valuesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -193,30 +214,32 @@ export default function App() {
       if (upload.kind === 'pdf') {
         const pdf = await (await engine()).pdfWithCover(data, t, upload);
         setResult({ key: currentKey, pdf });
-        downloadBlob(await named(pdf, n.pdf), n.pdf);
+        offer([downloadBlob(await named(pdf, n.pdf), n.pdf)]);
         return;
       }
       const docx = await (await engine()).docxWithCover(data, t, upload);
       setResult({ key: currentKey, docx });
       const format = pdfConfigured ? docxFormat : 'docx';
       if (format === 'docx') {
-        downloadBlob(docx, n.docx);
+        offer([downloadBlob(docx, n.docx)]);
         return;
       }
       setBusy(null);
       const pdf = await getPdfOfDocx(docx, data, t);
       if (format === 'pdf') {
-        if (pdf) downloadBlob(await named(pdf, n.pdf), n.pdf);
+        if (pdf) offer([downloadBlob(await named(pdf, n.pdf), n.pdf)]);
       } else if (pdf) {
-        await downloadBoth(
-          [
-            { blob: docx, name: n.docx },
-            { blob: await named(pdf, n.pdf), name: n.pdf },
-          ],
-          n.zip,
+        offer(
+          await downloadBoth(
+            [
+              { blob: docx, name: n.docx },
+              { blob: await named(pdf, n.pdf), name: n.pdf },
+            ],
+            n.zip,
+          ),
         );
       } else {
-        downloadBlob(docx, n.docx);
+        offer([downloadBlob(docx, n.docx)]);
       }
     } catch (e) {
       setError(friendlyError(e));
@@ -240,25 +263,27 @@ export default function App() {
 
   const actions = {
     onDocx: withData(async (d, t) => {
-      if (result?.docx) downloadBlob(result.docx, names(d, t).docx);
+      if (result?.docx) offer([downloadBlob(result.docx, names(d, t).docx)]);
     }),
     onPdf: withData(async (d, t) => {
       const pdf = result?.pdf ?? (result?.docx ? await getPdfOfDocx(result.docx, d, t) : undefined);
       if (!pdf) return;
       const n = names(d, t);
-      downloadBlob(await named(pdf, n.pdf), n.pdf);
+      offer([downloadBlob(await named(pdf, n.pdf), n.pdf)]);
     }),
     onBoth: withData(async (d, t) => {
       if (!result?.docx) return;
       const pdf = result.pdf ?? (await getPdfOfDocx(result.docx, d, t));
       if (!pdf) return;
       const n = names(d, t);
-      await downloadBoth(
-        [
-          { blob: result.docx, name: n.docx },
-          { blob: await named(pdf, n.pdf), name: n.pdf },
-        ],
-        n.zip,
+      offer(
+        await downloadBoth(
+          [
+            { blob: result.docx, name: n.docx },
+            { blob: await named(pdf, n.pdf), name: n.pdf },
+          ],
+          n.zip,
+        ),
       );
     }),
     onBothZip: withData(async (d, t) => {
@@ -266,21 +291,23 @@ export default function App() {
       const pdf = result.pdf ?? (await getPdfOfDocx(result.docx, d, t));
       if (!pdf) return;
       const n = names(d, t);
-      downloadBlob(
-        await zipBlobs([
-          { blob: result.docx, name: n.docx },
-          { blob: await named(pdf, n.pdf), name: n.pdf },
-        ]),
-        n.zip,
-      );
+      offer([
+        downloadBlob(
+          await zipBlobs([
+            { blob: result.docx, name: n.docx },
+            { blob: await named(pdf, n.pdf), name: n.pdf },
+          ]),
+          n.zip,
+        ),
+      ]);
     }),
     onCoverPdf: withData(async (d, t) => {
       const pdf = await (await engine()).coverOnlyPdf(d, t, upload);
       const n = names(d, t);
-      downloadBlob(await named(pdf, n.coverPdf), n.coverPdf);
+      offer([downloadBlob(await named(pdf, n.coverPdf), n.coverPdf)]);
     }),
     onCoverDocx: withData(async (d, t) =>
-      downloadBlob(await (await engine()).coverOnlyDocx(d, t), names(d, t).coverDocx),
+      offer([downloadBlob(await (await engine()).coverOnlyDocx(d, t), names(d, t).coverDocx)]),
     ),
   };
 
@@ -450,6 +477,8 @@ export default function App() {
                     {error}
                   </p>
                 )}
+                <SaveLinks files={savedFiles} />
+                {inAppBrowser && <InAppBrowserNote />}
                 {!upload && (
                   <p className="text-center text-sm text-muted">
                     Only need the cover page?{' '}

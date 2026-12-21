@@ -142,3 +142,17 @@ test('downloads use the file name the student typed, also when renamed afterward
     'CSE221 - Lab Report - 221-15-1234',
   );
 });
+
+test('offers a tap-to-save link in case a phone dropped the download', async ({ page }) => {
+  await page.goto('/');
+  await fillForm(page);
+  await page.getByTestId('file-input').setInputFiles(path.join(FIX, 'letter.pdf'));
+  const first = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Generate & Download' }).click();
+  await first;
+  const link = page.getByRole('link', { name: '221-15-1234_CSE221_Lab_Report.pdf' });
+  await expect(link).toBeVisible();
+  const again = page.waitForEvent('download');
+  await link.click();
+  expect((await again).suggestedFilename()).toBe('221-15-1234_CSE221_Lab_Report.pdf');
+});
