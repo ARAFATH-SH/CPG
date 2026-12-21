@@ -302,13 +302,23 @@ export default function App() {
       ]);
     }),
     onCoverPdf: withData(async (d, t) => {
-      const pdf = await (await engine()).coverOnlyPdf(d, t, upload);
-      const n = names(d, t);
-      offer([downloadBlob(await named(pdf, n.coverPdf), n.coverPdf)]);
+      setBusy('Making your cover page…');
+      try {
+        const pdf = await (await engine()).coverOnlyPdf(d, t, upload);
+        const n = names(d, t);
+        offer([downloadBlob(await named(pdf, n.coverPdf), n.coverPdf)]);
+      } finally {
+        setBusy(null);
+      }
     }),
-    onCoverDocx: withData(async (d, t) =>
-      offer([downloadBlob(await (await engine()).coverOnlyDocx(d, t), names(d, t).coverDocx)]),
-    ),
+    onCoverDocx: withData(async (d, t) => {
+      setBusy('Making your cover page…');
+      try {
+        offer([downloadBlob(await (await engine()).coverOnlyDocx(d, t), names(d, t).coverDocx)]);
+      } finally {
+        setBusy(null);
+      }
+    }),
   };
 
   /** What "Generate & Download" (or the cover-only links) will save, shown under the name field. */
